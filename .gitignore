@@ -1,1 +1,9 @@
 .superpowers/
+.venv/
+data/*
+!data/INVENTORY.md
+*.npy
+*.pt
+*.joblib
+__pycache__/
+*.egg-info/
