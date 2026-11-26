@@ -30,10 +30,13 @@ def test_standardize_small_image():
 
 
 def test_standardize_is_jpeg_q95():
-    g = np.tile(np.linspace(0, 255, 640, dtype=np.uint8), (480, 1))
-    out = standardize(Image.fromarray(np.stack([g] * 3, -1)))
-    # standardize(out) would rescale 224->256->224; check JPEG stability directly
-    assert _diff(out, _jpeg(out, 95)) < 2.0
+    # 256x256 noise: standardize is just a 224 center crop + JPEG q95.
+    # Without the JPEG step the output is raw noise, which re-encodes with a larger error.
+    img = _img(256, 256)
+    out = standardize(img)
+    raw = img.crop((16, 16, 240, 240))
+    assert _diff(out, _jpeg(out, 95)) < 0.8 * _diff(raw, _jpeg(raw, 95))
+    assert _diff(out, raw) > 0
 
 
 def test_format_match_keeps_size():
@@ -47,10 +50,12 @@ def test_format_match_quality_range_seeded():
     a = format_match(img, random.Random(1))
     b = format_match(img, random.Random(1))
     assert _diff(a, b) == 0
+    assert any(_diff(a, _jpeg(img, q)) == 0 for q in range(75, 96))
 
 
 def test_preprocess_real_skips_format_match():
     img = _img(400, 400)
     out = preprocess(img, False, True, random.Random(0))
     assert _diff(out, standardize(img)) == 0
+    assert _diff(preprocess(img, True, True, random.Random(0)), standardize(img)) > 0
     assert _diff(preprocess(img, True, False, random.Random(0)), standardize(img)) == 0
