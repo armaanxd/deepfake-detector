@@ -1,6 +1,6 @@
 # Deepfake image detector: does it work on generators it has never seen?
 
-I trained two detectors on images from one AI image generator, then tested them on eight. Both do well on the generator they know. Only one still works on most of the others.
+I trained two detectors on images from one AI image generator, then tested them on eight. Both do well on the generator they know. Model B holds up much better on the others, though it is still weak on ADM, VQDM and BigGAN.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/armaanxd/deepfake-detector/blob/main/notebooks/demo_colab.ipynb)
 
@@ -23,7 +23,7 @@ GenImage is released under **CC BY-NC-SA** (non-commercial, share-alike). Images
 
 - Train on **sd14 only**: 5,000 real and 5,000 fake images, plus a validation split.
 - Test on about 1,000 held-out images (half real, half fake) for each of the 8 generators. The train and test files do not overlap (checked by hash).
-- sd15 and Wukong are close relatives of sd14, so they count as "in-distribution". Midjourney, ADM, GLIDE, VQDM and BigGAN are the unseen tests.
+- sd15 (a direct successor of sd14) and Wukong (also SD-based), so they count as "in-distribution". Midjourney, ADM, GLIDE, VQDM and BigGAN are the unseen tests.
 
 Metrics:
 
@@ -35,7 +35,7 @@ Metrics:
 
 In the raw dataset, the real images are JPEG files and the fakes are mostly PNG files. A model can score well by reading the file format and never look at the picture. That is a shortcut, not detection.
 
-**Check 1: file metadata alone.** I trained a small classifier on file-level facts only (JPEG or not, size, byte count, JPEG quantisation table). It never sees pixels.
+**Check 1: file metadata alone.** I trained a small classifier on file-level facts only (JPEG or not, size, byte count, JPEG quantisation table). It never sees pixels. It trains on the sd14 train split and tests on the sd14 test split.
 
 | Stage | AUC from metadata only |
 |---|---|
@@ -66,13 +66,13 @@ Preprocessing resizes every image to 224x224 and saves it as JPEG quality 95. In
 
 - **A wins in-distribution** (sd14, sd15, wukong), by less than 0.02 AUC.
 - **A collapses on the rest.** It is below chance on ADM (0.467) and BigGAN (0.376). That means its scores are inverted: on those generators it tends to rate fakes as more real than the real photos.
-- **B is much better on every unseen non-SD generator:** Midjourney 0.907 vs 0.702, GLIDE 0.877 vs 0.581, ADM 0.699 vs 0.467, VQDM 0.716 vs 0.569, BigGAN 0.675 vs 0.376. Still, ADM, VQDM and BigGAN stay weak for B.
+- **B is much better on every unseen non-SD generator:** Midjourney 0.907 vs 0.702, GLIDE 0.877 vs 0.581, ADM 0.699 vs 0.467, VQDM 0.716 vs 0.569, BigGAN 0.675 (0.524 without format-matching) vs 0.376. Still, ADM, VQDM and BigGAN stay weak for B.
 
 Accuracy at 0.5 tells a similar story:
 
 ![Accuracy by generator](results/charts/acc_A_vs_B.png)
 
-Example outputs from the test set, with B's real probability:
+Example outputs from the test set, with B's P(fake) score:
 
 ![Four example test images with B's scores](results/charts/demo_preview.png)
 
@@ -80,7 +80,7 @@ Model A's weights are not shipped in this repo. Only B's probe (`models/probe_B.
 
 ## 6. B ranks well but its threshold does not transfer
 
-For B, AUC is well above accuracy at 0.5 on the unseen generators:
+For B, AUC is well above accuracy at 0.5 on the generators (sd14 is shown for reference):
 
 | generator | B AUC | B acc at 0.5 | gap |
 |---|---|---|---|
@@ -109,7 +109,7 @@ Model B:
 
 ## 8. Limitations
 
-- **BigGAN is sensitive to preprocessing, and near chance either way.** B's BigGAN AUC is 0.675 with format-matching and 0.524 without. Matching scores higher, but neither is good. I have two untested explanations. First, BigGAN images are 128px and get upscaled to 224, so resize artefacts may dominate. Second, the JPEG step may make BigGAN fakes look more like the real-image statistics B learned. I have not tested either. For the other generators, match and no-match are within about 0.01 AUC, which is the evidence that B is not relying on compression detection.
+- **BigGAN is sensitive to preprocessing, and near chance either way.** B's BigGAN AUC is 0.675 with format-matching and 0.524 without. Matching scores higher, but neither is good. I have two untested explanations. First, BigGAN images are 128px and get upscaled to 224, so resize artefacts may dominate. Second, format-matching may add a fake-only artefact (the fakes are JPEG-compressed at 128px and then upscaled), so 0.675 may partly be a preprocessing cue that the metadata check cannot see. I have not tested either. For the other generators, match and no-match are within about 0.01 AUC, which is the evidence that B is not relying on compression detection.
 - **Everything is calibrated to SD v1.4.** Both models were trained on one generator, so the 0.5 threshold is tuned to it (see section 6).
 - **Images only.** No video, no audio, and no images that have been edited, re-compressed by a social site, or screenshotted. I have not tested robustness to those.
 - **One training run each.** No confidence intervals. Small differences, such as A vs B on sd15, are not meaningful.

@@ -22,6 +22,8 @@ def _load():
 
 
 def predict(img):
+    if img is None:
+        return {}
     model, tf, probe = _load()
     X = extract_features([standardize(img)], model, tf)
     p = float(score(probe, X)[0])

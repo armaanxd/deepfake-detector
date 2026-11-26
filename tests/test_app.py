@@ -29,3 +29,8 @@ def test_predict_returns_probs():
 
 def test_predict_rgba_and_tiny():
     app.predict(Image.new("RGBA", (50, 50)))
+
+
+def test_predict_none_returns_empty(monkeypatch):
+    monkeypatch.setattr(app, "_load", lambda: pytest.fail("loaded CLIP"))
+    assert app.predict(None) == {}
