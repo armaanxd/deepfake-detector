@@ -4,13 +4,17 @@ import random
 from pathlib import Path
 
 import pandas as pd
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 
 from detector.preprocess import preprocess
 
 log = logging.getLogger(__name__)
 GENERATORS = ["sd14", "sd15", "midjourney", "adm", "glide", "wukong", "vqdm", "biggan"]
 COLS = ["path", "label", "generator", "split", "sha1"]
+
+
+def sha1_file(p: Path) -> str:
+    return hashlib.sha1(Path(p).read_bytes()).hexdigest()
 
 
 def _sample(files: list[Path], n: int, rng: random.Random, tag: str) -> list[Path]:
@@ -35,7 +39,7 @@ def build_manifest(raw_root: Path, n_train=5000, n_val=500, n_test=500, seed=0,
             test_src = "train" if gen in carved else "val"
             rows += [(p, label, gen, "test") for p in _sample(ls(test_src), n_test, rng, tag)]
     df = pd.DataFrame(rows, columns=["path", "label", "generator", "split"])
-    df["sha1"] = [hashlib.sha1(p.read_bytes()).hexdigest() for p in df.path]
+    df["sha1"] = [sha1_file(p) for p in df.path]
     # Real ImageNet images repeat across subsets: earlier split wins (train>val>test), first row wins within a split.
     rank = df.split.map({"train": 0, "val": 1, "test": 2})
     out = df.iloc[rank.argsort(kind="stable")].drop_duplicates("sha1")
@@ -51,14 +55,15 @@ def check_no_leakage(df: pd.DataFrame) -> None:
 
 
 def materialize(df: pd.DataFrame, out_root: Path, match_format: bool, seed=0) -> pd.DataFrame:
-    out_root, rng, keep, skipped = Path(out_root), random.Random(seed), [], 0
+    out_root, keep, skipped = Path(out_root), [], 0
     paths = []
     for r in df.itertuples():
         dst = out_root / r.split / r.generator / str(r.label) / f"{r.sha1}.jpg"
+        rng = random.Random(f"{seed}-{r.sha1}")  # per-row so skips do not shift later rows
         try:
             with Image.open(r.path) as im:
                 out = preprocess(im, bool(r.label), match_format, rng)
-        except (UnidentifiedImageError, OSError) as e:
+        except Exception as e:  # incl. UnidentifiedImageError, OSError, DecompressionBombError
             log.warning("skip %s: %s", r.path, e)
             skipped += 1
             continue

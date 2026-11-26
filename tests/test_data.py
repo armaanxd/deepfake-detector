@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-from detector.data import GENERATORS, build_manifest, check_no_leakage, materialize
+from detector.data import GENERATORS, build_manifest, check_no_leakage, materialize, sha1_file
 
 KW = dict(n_train=3, n_val=2, n_test=2)
 
@@ -53,10 +53,12 @@ def test_manifest_short_generator(raw, caplog):
 
 
 def test_leakage_detected_by_content_hash(raw):
-    src = raw / "sd14/train/nature/0.jpg"
-    dup = raw / "adm/val/nature/dup.jpg"
-    dup.write_bytes(src.read_bytes())
-    df = pd.DataFrame({"sha1": ["a", "b", "b"], "split": ["train", "test", "train"]})
+    a = raw / "sd14/train/nature/0.jpg"
+    b = raw / "adm/val/nature/dup.jpg"
+    b.write_bytes(a.read_bytes())
+    df = pd.DataFrame({"path": [a, b], "split": ["train", "test"]})
+    df["sha1"] = [sha1_file(p) for p in df.path]
+    assert df.sha1[0] == df.sha1[1]
     with pytest.raises(ValueError):
         check_no_leakage(df)
 
