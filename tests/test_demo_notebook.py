@@ -16,7 +16,9 @@ def test_demo_notebook_is_valid_and_uses_repo():
     assert "share=True" in text
 
     last_code = [c for c in nb["cells"] if c["cell_type"] == "code"][-1]
-    assert "src" in "".join(last_code["source"])
+    last_src = "".join(last_code["source"])
+    assert 'sys.path[:0] = ["app", "src"]' in last_src
+    assert "/content/deepfake-detector" in last_src
 
     for cell in nb["cells"]:
         if cell["cell_type"] == "code":
