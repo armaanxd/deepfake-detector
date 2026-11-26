@@ -64,7 +64,7 @@ Preprocessing resizes every image to 224x224 and saves it as JPEG quality 95. In
 | vqdm | 0.569 | 0.716 | 0.570 | 0.695 | 0.518 | 0.571 |
 | biggan | 0.376 | 0.675 | 0.413 | 0.601 | 0.489 | 0.515 |
 
-- **A wins in-distribution** (sd14, sd15, wukong), by 0.01 to 0.02 AUC on sd14 and sd15 and 0.017 on wukong.
+- **A wins in-distribution** (sd14, sd15, wukong), by less than 0.02 AUC.
 - **A collapses on the rest.** It is below chance on ADM (0.467) and BigGAN (0.376). That means its scores are inverted: on those generators it tends to rate fakes as more real than the real photos.
 - **B is much better on every unseen non-SD generator:** Midjourney 0.907 vs 0.702, GLIDE 0.877 vs 0.581, ADM 0.699 vs 0.467, VQDM 0.716 vs 0.569, BigGAN 0.675 vs 0.376. Still, ADM, VQDM and BigGAN stay weak for B.
 
