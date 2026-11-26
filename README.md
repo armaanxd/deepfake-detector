@@ -23,7 +23,7 @@ GenImage is released under **CC BY-NC-SA** (non-commercial, share-alike). Images
 
 - Train on **sd14 only**: 5,000 real and 5,000 fake images, plus a validation split.
 - Test on about 1,000 held-out images (half real, half fake) for each of the 8 generators. The train and test files do not overlap (checked by hash).
-- sd15 (a direct successor of sd14) and Wukong (also SD-based), so they count as "in-distribution". Midjourney, ADM, GLIDE, VQDM and BigGAN are the unseen tests.
+- sd15 (a direct successor of sd14) and Wukong (also SD-based) count as "in-distribution". Midjourney, ADM, GLIDE, VQDM and BigGAN are the unseen tests.
 
 Metrics:
 
