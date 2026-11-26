@@ -37,3 +37,19 @@ def test_extract_features_shape_norm(tmp_path):
     F = extract_features(paths, model, tf, batch_size=2)
     assert F.shape == (3, 512) and F.dtype == np.float32
     assert np.allclose(np.linalg.norm(F, axis=1), 1, atol=1e-4)
+
+
+def test_extract_features_accepts_pil():
+    import torch
+
+    class M(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.p = torch.nn.Parameter(torch.zeros(1))
+
+        def encode_image(self, x):
+            return x.flatten(1)[:, :4] + 1
+
+    tf = lambda im: torch.tensor(np.asarray(im, dtype=np.float32)).permute(2, 0, 1)[:, :2, :2]  # noqa: E731
+    F = extract_features([Image.new("RGBA", (4, 4), (1, 2, 3, 0))], M(), tf)
+    assert F.shape == (1, 4) and np.allclose(np.linalg.norm(F, axis=1), 1)

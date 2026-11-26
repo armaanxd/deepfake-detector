@@ -20,16 +20,16 @@ def load_clip(model_name="ViT-L-14", pretrained="openai", device=None):
     return model.to(device).eval(), transform
 
 
-def extract_features(paths, model, transform, batch_size=64, device=None):
+def extract_features(items, model, transform, batch_size=64, device=None):
     device = device or next(model.parameters()).device
     out = []
     with torch.no_grad():
-        for i in range(0, len(paths), batch_size):
-            batch = torch.stack([transform(Image.open(p).convert("RGB")) for p in paths[i:i + batch_size]])
+        for i in range(0, len(items), batch_size):
+            batch = torch.stack([transform((p if isinstance(p, Image.Image) else Image.open(p)).convert("RGB")) for p in items[i:i + batch_size]])
             f = model.encode_image(batch.to(device)).float()
             out.append((f / f.norm(dim=-1, keepdim=True)).cpu().numpy())
             if (i // batch_size) % 10 == 0:
-                print(f"extract_features {min(i + batch_size, len(paths))}/{len(paths)}", flush=True)
+                print(f"extract_features {min(i + batch_size, len(items))}/{len(items)}", flush=True)
     return np.concatenate(out).astype(np.float32)
 
 
