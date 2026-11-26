@@ -22,9 +22,9 @@ def count(d):
 
 def fetch(out, key, split, quota, shards):
     base = out / key / ("val" if split == "test" else split)
-    have = {c: count(base / c) for c in CLASSES}
-    if all(have[c] >= quota for c in CLASSES):
+    if all(count(base / c) >= quota for c in CLASSES):
         return
+    have = dict.fromkeys(CLASSES, 0)  # re-streamed from shard 0, so existing files are counted as they are seen
     for c in CLASSES:
         (base / c).mkdir(parents=True, exist_ok=True)
     n = len(shards)

@@ -2,7 +2,7 @@
 name = "detector"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["torch", "torchvision", "timm", "open_clip_torch", "scikit-learn", "pandas", "pillow", "matplotlib", "gradio", "huggingface_hub", "joblib"]
+dependencies = ["torch", "torchvision", "timm", "open_clip_torch", "scikit-learn", "pandas", "pillow", "matplotlib", "gradio", "huggingface_hub", "joblib", "pyarrow"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
