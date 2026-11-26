@@ -7,3 +7,4 @@ data/*
 *.joblib
 __pycache__/
 *.egg-info/
+models/
