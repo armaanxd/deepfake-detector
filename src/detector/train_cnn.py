@@ -33,8 +33,9 @@ def build_model(pretrained=True) -> nn.Module:
     return timm.create_model("convnext_tiny", pretrained=pretrained, num_classes=1)
 
 
-def _loader(df, train, bs, device):
-    return DataLoader(ImageDataset(df, train), batch_size=bs, shuffle=train, num_workers=0, pin_memory=device == "cuda")
+def _loader(df, train, bs, device, seed=0):
+    g = torch.Generator().manual_seed(seed) if train else None
+    return DataLoader(ImageDataset(df, train), batch_size=bs, shuffle=train, num_workers=0, pin_memory=device == "cuda", generator=g)
 
 
 @torch.no_grad()
@@ -47,7 +48,8 @@ def val_auc(model, val_df, device):
     return roc_auc_score(val_df.label, _scores(model, _loader(val_df, False, 64, device), device))
 
 
-def train(df, out_path: Path, epochs=10, lr=1e-4, batch_size=64, patience=2, device=None, pretrained=True, eval_fn=val_auc) -> Path:
+def train(df, out_path: Path, epochs=10, lr=1e-4, batch_size=64, patience=2, device=None, pretrained=True, eval_fn=val_auc, seed=0) -> Path:
+    torch.manual_seed(seed)
     device = device or pick_device()
     tr, va = df[df.split == "train"], df[df.split == "val"]
     model = build_model(pretrained).to(device)
@@ -55,7 +57,7 @@ def train(df, out_path: Path, epochs=10, lr=1e-4, batch_size=64, patience=2, dev
     loss_fn = nn.BCEWithLogitsLoss()
     amp = device == "cuda"
     scaler = torch.amp.GradScaler(enabled=amp)
-    loader = _loader(tr, True, batch_size, device)
+    loader = _loader(tr, True, batch_size, device, seed)
     best, bad = -1.0, 0
     for ep in range(1, epochs + 1):
         t0 = time.time()
