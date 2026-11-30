@@ -105,7 +105,11 @@ Model B:
 
 ![Model B top errors](results/charts/errors_B.png)
 
-> TODO (Armaan): 2–3 patterns you see in these grids.
+Three patterns, each checked against `scores_A.csv` and `scores_B_match.csv` (label 1 = fake, 500 fakes and about 500 real photos per generator):
+
+1. **Every confident mistake is a missed fake, never a false alarm.** All 20 images in each grid are fakes scored close to 0, so both models called them real. False alarms stay low and flat across generators: A flags 1 to 4% of real photos as fake, B flags 6 to 9%. The failure is one-sided: anything that doesn't look like SD v1.4 falls back to "real".
+2. **A is confidently wrong, B is mostly unsure.** A misses all 500 BigGAN fakes and gives 462 of them a score below 0.01. On ADM it misses 493 of 500, with 411 below 0.01. B misses many of the same fakes (455 BigGAN, 385 ADM), but only 67 and 86 of those score below 0.01. B's misses sit closer to the threshold, which fits section 6: its ranking survives better than its 0.5 cut-off.
+3. **The two models fail on different images.** A's top 20 is 15 BigGAN, 2 ADM, 2 GLIDE and 1 VQDM. In the grid they are small, soft, smeared objects (animals, crabs, birds) on plain backgrounds, the 128px BigGAN look. B's top 20 is 12 ADM, 5 VQDM and one each from GLIDE, Midjourney and BigGAN. They are busy everyday snapshots (foliage, crowds, carousels, people) that look like ordinary ImageNet photos. My reading is that A learned SD v1.4's texture fingerprint, so soft low-resolution fakes look nothing like "fake" to it, while B's CLIP features judge content and style, so fakes with realistic snapshot content fool it. That is an interpretation from the grids, not something I tested.
 
 ## 8. Limitations
 
